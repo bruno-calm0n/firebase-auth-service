@@ -19,28 +19,47 @@ O projeto é organizado em módulos:
 
 ## Diagrama
 
-```mermaid
-flowchart LR
-    C[Cliente com Firebase Client SDK] -->|ID token no header| F[Fastify]
-    F --> M[Middleware de autenticação<br/>valida token e claim admin]
-    M --> R[Rotas /users<br/>validação com Zod]
-    R --> S[Users Service]
-    S --> A[Firebase Admin SDK]
-    A --> FA[(Firebase Authentication)]
-```
+![Diagrama de arquitetura do firebase-auth-service](docs/arquitetura.svg)
 
 ## Linguagens e tecnologias
 
-| Tipo | Item |
-| --- | --- |
-| Linguagem | TypeScript |
-| Runtime | Node.js 20 ou superior |
-| Framework HTTP | Fastify |
-| Autenticação | Firebase Authentication, via Firebase Admin SDK |
-| Validação | Zod |
-| Configuração | dotenv |
-| Testes | Vitest |
-| Ferramentas | tsx (desenvolvimento), tsc (build) |
+<table>
+  <tr>
+    <td align="center"><b>Linguagens</b></td>
+    <td>
+      <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white" alt="TypeScript">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><b>Back-end</b></td>
+    <td>
+      <img src="https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white" alt="Node.js">
+      <img src="https://img.shields.io/badge/Fastify-000000?style=flat&logo=fastify&logoColor=white" alt="Fastify">
+      <img src="https://img.shields.io/badge/Zod-3E67B1?style=flat&logo=zod&logoColor=white" alt="Zod">
+      dotenv
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><b>Cloud</b></td>
+    <td>
+      <img src="https://img.shields.io/badge/Firebase-FFCA28?style=flat&logo=firebase&logoColor=white" alt="Firebase">
+      Firebase Admin SDK
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><b>Testes</b></td>
+    <td>
+      <img src="https://img.shields.io/badge/Vitest-6E9F18?style=flat&logo=vitest&logoColor=white" alt="Vitest">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><b>Ferramentas</b></td>
+    <td>
+      <img src="https://img.shields.io/badge/tsx-3178C6?style=flat" alt="tsx">
+      tsc
+    </td>
+  </tr>
+</table>
 
 ## Como executar
 
