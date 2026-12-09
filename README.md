@@ -1,34 +1,61 @@
 # Firebase Auth Service
 
-API Node.js com TypeScript e Fastify para gerenciamento administrativo de usuários do Firebase Authentication.
+## Sobre o projeto
 
-## Pré-requisitos
+API para administrar usuários do Firebase Authentication. Ela permite criar, listar, consultar, atualizar e remover contas de usuário, e só aceita requisições de administradores autenticados.
 
-- Node.js 20 ou superior
-- Um projeto no Firebase com Authentication habilitado
-- Uma conta de serviço do Firebase Admin SDK
+Login, logout, refresh token e recuperação de senha ficam com o Firebase Client SDK, no aplicativo cliente. Esta API valida os ID tokens e cuida da parte administrativa das contas.
 
-O login, logout, refresh token e recuperação de senha devem ser feitos pelo Firebase Client SDK. Esta API valida ID tokens e administra contas de usuário.
+## Arquitetura
 
-## Configuração
+O projeto é organizado em módulos:
+
+- **Entrada (`src/server.ts`, `src/app.ts`)**: inicia o Fastify, registra as rotas e centraliza o tratamento de erros.
+- **Configuração (`src/config`)**: lê e valida as variáveis de ambiente.
+- **Infraestrutura (`src/infra/firebase`)**: inicializa o Firebase Admin SDK com a conta de serviço.
+- **Autenticação (`src/modules/auth`)**: middleware que valida o ID token e exige o custom claim `admin: true`.
+- **Usuários (`src/modules/users`)**: rotas, validação dos dados com Zod e serviço que chama o Firebase Auth.
+- **Compartilhado (`src/shared`)**: classes de erro padronizadas.
+
+## Diagrama
+
+```mermaid
+flowchart LR
+    C[Cliente com Firebase Client SDK] -->|ID token no header| F[Fastify]
+    F --> M[Middleware de autenticação<br/>valida token e claim admin]
+    M --> R[Rotas /users<br/>validação com Zod]
+    R --> S[Users Service]
+    S --> A[Firebase Admin SDK]
+    A --> FA[(Firebase Authentication)]
+```
+
+## Linguagens e tecnologias
+
+| Tipo | Item |
+| --- | --- |
+| Linguagem | TypeScript |
+| Runtime | Node.js 20 ou superior |
+| Framework HTTP | Fastify |
+| Autenticação | Firebase Authentication, via Firebase Admin SDK |
+| Validação | Zod |
+| Configuração | dotenv |
+| Testes | Vitest |
+| Ferramentas | tsx (desenvolvimento), tsc (build) |
+
+## Como executar
+
+Pré-requisitos: Node.js 20 ou superior, um projeto no Firebase com Authentication habilitado e uma conta de serviço do Firebase Admin SDK.
 
 1. Copie `.env.example` para `.env`.
 2. Configure `FIREBASE_PROJECT_ID`.
-3. Escolha uma forma de credencial:
-   - defina `GOOGLE_APPLICATION_CREDENTIALS` apontando para um JSON local da conta de serviço; ou
-   - defina `FIREBASE_CLIENT_EMAIL` e `FIREBASE_PRIVATE_KEY`.
-4. Nunca versione o JSON da conta de serviço ou o arquivo `.env`.
-
-O arquivo `.env.example` contém apenas nomes de variáveis e placeholders. Em produção, injete os valores pelo gerenciador de secrets da hospedagem. Não coloque credenciais, tokens, chaves privadas ou arquivos de conta de serviço no código, no README ou no Git.
-
-Para executar localmente:
+3. Escolha uma forma de credencial: `GOOGLE_APPLICATION_CREDENTIALS` apontando para o JSON da conta de serviço, ou `FIREBASE_CLIENT_EMAIL` e `FIREBASE_PRIVATE_KEY`.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Para validar e gerar o build:
+A API sobe em `http://127.0.0.1:3333`. Para validar e gerar o build:
 
 ```bash
 npm run typecheck
@@ -37,7 +64,28 @@ npm run build
 npm start
 ```
 
-## Autorização administrativa
+Nunca versione o arquivo `.env` nem o JSON da conta de serviço.
+
+## Estrutura de pastas
+
+```text
+.
+├── src/
+│   ├── config/            # variáveis de ambiente
+│   ├── infra/firebase/    # inicialização do Firebase Admin
+│   ├── modules/
+│   │   ├── auth/          # middleware de autenticação
+│   │   └── users/         # rotas, schemas e serviço de usuários
+│   ├── shared/            # erros padronizados
+│   ├── app.ts             # montagem da aplicação
+│   └── server.ts          # ponto de entrada
+├── test/                  # testes com Vitest
+└── .env.example           # modelo de configuração
+```
+
+## Detalhes do projeto
+
+### Autorização
 
 Todas as rotas `/users` exigem um ID token no header:
 
@@ -45,20 +93,20 @@ Todas as rotas `/users` exigem um ID token no header:
 Authorization: Bearer <firebase-id-token>
 ```
 
-Além disso, o usuário do token precisa ter o custom claim `admin: true`. Esse claim deve ser definido por um ambiente confiável usando o Firebase Admin SDK, nunca recebido diretamente do cliente.
+O usuário do token também precisa ter o custom claim `admin: true`, definido por um ambiente confiável com o Firebase Admin SDK.
 
-## Endpoints
+### Endpoints
 
 | Método | Rota | Descrição |
 | --- | --- | --- |
-| GET | `/health` | Verifica se a API está disponível |
-| POST | `/users` | Cria um usuário |
-| GET | `/users` | Lista usuários com `pageToken` e `maxResults` |
-| GET | `/users/:uid` | Consulta um usuário |
-| PATCH | `/users/:uid` | Atualiza um usuário |
-| DELETE | `/users/:uid` | Remove um usuário |
+| `GET` | `/health` | Verifica se a API está disponível |
+| `POST` | `/users` | Cria um usuário |
+| `GET` | `/users` | Lista usuários com `pageToken` e `maxResults` |
+| `GET` | `/users/:uid` | Consulta um usuário |
+| `PATCH` | `/users/:uid` | Atualiza um usuário |
+| `DELETE` | `/users/:uid` | Remove um usuário |
 
-Exemplo de criação:
+Exemplo:
 
 ```bash
 curl -X POST http://127.0.0.1:3333/users \
@@ -67,15 +115,6 @@ curl -X POST http://127.0.0.1:3333/users \
   -d '{"email":"user@example.com","password":"secret123","displayName":"Novo usuário"}'
 ```
 
-## Segurança
+### Segurança
 
-Este projeto não inclui rate limiting, CORS ou banco de perfis. Antes de expor a API publicamente, adicione essas políticas conforme o ambiente e coloque o serviço atrás de HTTPS e uma camada de controle de tráfego.
-
-Antes do primeiro push para um repositório público:
-
-```bash
-git diff -- . 
-git status --short --ignored
-```
-
-Confirme que apenas `.env.example` está presente como exemplo e que `.env`, arquivos de conta de serviço, chaves privadas e `dist/` estão ignorados. Se uma credencial já tiver sido publicada, revogue-a no Google Cloud/Firebase e gere outra; apenas apagar o arquivo não remove o segredo do histórico Git.
+O projeto não inclui rate limiting, CORS nem banco de perfis. Antes de expor a API publicamente, adicione essas políticas e coloque o serviço atrás de HTTPS. Se uma credencial for publicada por engano, revogue-a no Google Cloud ou no Firebase e gere outra, porque apagar o arquivo não remove o segredo do histórico do Git.
